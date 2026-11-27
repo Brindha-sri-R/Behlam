@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Behlam Kitchen Admin — Orders &amp; Menu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f9f8f6;
+      --card: #ffffff;
+      --text: #1d1b18;
+      --muted: #666059;
+      --saffron: #e85d22;
+      --emerald: #1c4e3d;
+      --border: rgba(29, 27, 24, 0.1);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 28px 5vw 60px;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 28px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.8rem;
+      font-weight: 800;
+      margin: 0;
+    }
+    .brand span { color: var(--saffron); }
+    .auth-bar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    input, select {
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-family: inherit;
+      font-size: 0.88rem;
+      background: #fff;
+    }
+    .btn {
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: none;
+      background: var(--saffron);
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--emerald);
+      border: 1px solid rgba(28, 78, 61, 0.25);
+      text-decoration: none;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px 20px;
+    }
+    .stat-card span {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 700;
+    }
+    .stat-card strong {
+      display: block;
+      font-family: 'Playfair Display', serif;
+      font-size: 1.8rem;
+      margin-top: 6px;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      margin-bottom: 24px;
+    }
+    .panel h2 {
+      font-family: 'Playfair Display', serif;
+      margin: 0 0 16px;
+      font-size: 1.35rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      color: var(--muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .status-pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: rgba(28, 78, 61, 0.1);
+      color: var(--emerald);
+    }
+    .error-msg {
+      color: #b42318;
+      font-weight: 600;
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1 class="brand">behlam<span>.</span> Kitchen Admin</h1>
+      <small style="color: var(--muted);">Live Orders, Menu Pricing &amp; Feast Subscribers</small>
+    </div>
+    <div class="auth-bar">
+      <input type="password" id="adminKeyInput" placeholder="Admin Key" value="behlam-ustad-2026" aria-label="Admin Key" />
+      <button type="button" class="btn" id="loadDashboardBtn">Load Kitchen</button>
+      <a href="/" class="btn-ghost">&larr; Back to Shop</a>
+    </div>
+  </header>
+
+  <p id="statusMsg" class="error-msg"></p>
+
+  <section class="stats">
+    <div class="stat-card"><span>Total Orders</span><strong id="statOrders">0</strong></div>
+    <div class="stat-card"><span>Total Revenue</span><strong id="statRevenue">&#8377;0</strong></div>
+    <div class="stat-card"><span>Active Handis</span><strong id="statActive">0</strong></div>
+    <div class="stat-card"><span>Newsletter Guests</span><strong id="statSubs">0</strong></div>
+  </section>
+
+  <section class="panel">
+    <h2>Incoming Handi Orders</h2>
+    <div style="overflow-x: auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Order ID</th>
+            <th>Guest</th>
+            <th>Items</th>
+            <th>Type &amp; Address</th>
+            <th>Total</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="ordersBody">
+          <tr><td colspan="6" style="color: var(--muted);">Click "Load Kitchen" to view orders.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Subscribers</h2>
+    <div id="subsList" style="font-size: 0.9rem; color: var(--muted);">—</div>
+  </section>
+
+  <script>
+    const STATUSES = ['received', 'preparing', 'dum_sealing', 'out_for_delivery', 'completed', 'cancelled'];
+    const keyInput = document.getElementById('adminKeyInput');
+    const statusMsg = document.getElementById('statusMsg');
+
+    async function apiFetch(path, options = {}) {
+      const res = await fetch(path, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-key': keyInput.value.trim(),
+          ...(options.headers || {})
+        }
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Request failed');
+      return data;
+    }
+
+    async function loadDashboard() {
+      statusMsg.textContent = '';
+      try {
+        const [orders, subs] = await Promise.all([
+          apiFetch('/api/orders'),
+          apiFetch('/api/newsletter')
+        ]);
+
+        document.getElementById('statOrders').textContent = orders.length;
+        const revenue = orders.reduce((sum, o) => sum + (o.total || 0), 0);
+        document.getElementById('statRevenue').innerHTML = `&#8377;${revenue}`;
+        const active = orders.filter((o) => !['completed', 'cancelled'].includes(o.status)).length;
+        document.getElementById('statActive').textContent = active;
+        document.getElementById('statSubs').textContent = subs.length;
+
+        const tbody = document.getElementById('ordersBody');
+        if (orders.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" style="color: var(--muted);">No orders placed yet.</td></tr>';
+        } else {
+          tbody.innerHTML = orders.map((o) => `
+            <tr>
+              <td><strong>${o.orderId}</strong><br><small style="color:var(--muted)">${new Date(o.createdAt).toLocaleTimeString()}</small></td>
+              <td><strong>${o.customerName}</strong><br><small>${o.customerPhone}</small></td>
+              <td>${(o.items || []).map((i) => `${i.qty}x ${i.name}`).join('<br>')}</td>
+              <td><span class="status-pill">${o.orderType}</span><br><small>${o.deliveryAddress || ''}</small></td>
+              <td><strong>&#8377;${o.total}</strong></td>
+              <td>
+                <select data-order-id="${o.orderId}" class="status-select">
+                  ${STATUSES.map((s) => `<option value="${s}" ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}
+                </select>
+              </td>
+            </tr>
+          `).join('');
+        }
+
+        document.getElementById('subsList').innerHTML = subs.length
+          ? subs.map((s) => `<span>${s.email}</span>`).join(' &bull; ')
+          : 'No subscribers yet.';
+      } catch (err) {
+        statusMsg.textContent = err.message;
+      }
+    }
+
+    document.getElementById('loadDashboardBtn').addEventListener('click', loadDashboard);
+
+    document.getElementById('ordersBody').addEventListener('change', async (e) => {
+      const sel = e.target.closest('.status-select');
+      if (!sel) return;
+      try {
+        await apiFetch(`/api/orders/${sel.dataset.orderId}/status`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status: sel.value })
+        });
+        loadDashboard();
+      } catch (err) {
+        statusMsg.textContent = err.message;
+      }
+    });
+
+    loadDashboard();
+  </script>
+</body>
+</html>
