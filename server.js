@@ -8,8 +8,8 @@ const { hashPassword, verifyPassword, signToken, requireAuth } = require('./back
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5000;
-const ADMIN_KEY = process.env.ADMIN_KEY || 'behlam-ustad-2026';
-const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
+const ADMIN_KEY = (process.env.ADMIN_KEY || 'behlam-ustad-2026').trim();
+const GOOGLE_CLIENT_ID = (process.env.GOOGLE_CLIENT_ID || '').trim();
 
 const VALID_ORDER_STATUSES = [
   'received',
@@ -136,7 +136,7 @@ app.post('/api/auth/google', async (req, res) => {
         return res.status(401).json({ error: 'Invalid Google credential.' });
       }
       const info = await verifyRes.json();
-      if (info.aud !== GOOGLE_CLIENT_ID || !info.email_verified) {
+      if (info.aud !== GOOGLE_CLIENT_ID || String(info.email_verified) !== 'true') {
         return res.status(401).json({ error: 'Google token verification failed.' });
       }
       email = String(info.email || '').toLowerCase();
@@ -372,6 +372,15 @@ app.post('/api/newsletter', async (req, res) => {
   } catch (err) {
     return res.status(500).json({ error: err.message });
   }
+});
+
+// Ensure all unmatched /api/* routes and errors always return JSON
+app.use('/api', (_req, res) => {
+  res.status(404).json({ error: 'API endpoint not found.' });
+});
+
+app.use('/api', (err, _req, res, _next) => {
+  res.status(err.status || 500).json({ error: err.message || 'Internal server error.' });
 });
 
 if (require.main === module) {

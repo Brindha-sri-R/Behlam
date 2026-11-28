@@ -366,11 +366,16 @@ function updateAuthUI() {
   }
 }
 
+let googleBtnRendered = false;
+
 function openAuthModal() {
   authError.textContent = '';
   authModal.classList.add('open');
   authBackdrop.classList.add('open');
   authModal.setAttribute('aria-hidden', 'false');
+  if (!googleBtnRendered) {
+    initGoogleSignIn();
+  }
 }
 
 function closeAuthModal() {
@@ -498,8 +503,9 @@ async function initGoogleSignIn() {
           theme: 'outline',
           size: 'large',
           shape: 'pill',
-          width: 360
+          width: Math.min(360, wrap.clientWidth || 350)
         });
+        googleBtnRendered = true;
       }
     }
   } catch {

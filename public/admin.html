@@ -199,17 +199,31 @@
     const keyInput = document.getElementById('adminKeyInput');
     const statusMsg = document.getElementById('statusMsg');
 
+    const savedKey = sessionStorage.getItem('behlam_admin_key');
+    if (savedKey) keyInput.value = savedKey;
+
     async function apiFetch(path, options = {}) {
+      const adminKey = keyInput.value.trim();
       const res = await fetch(path, {
         ...options,
         headers: {
           'Content-Type': 'application/json',
-          'x-admin-key': keyInput.value.trim(),
+          'x-admin-key': adminKey,
           ...(options.headers || {})
         }
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Request failed');
+
+      const rawText = await res.text();
+      let data = null;
+      try {
+        data = rawText ? JSON.parse(rawText) : null;
+      } catch {
+        throw new Error(`Unexpected server response (${res.status}) from ${path}: ${rawText.slice(0, 80)}`);
+      }
+
+      if (!res.ok) {
+        throw new Error((data && (data.error || data.message)) || `Request failed (${res.status})`);
+      }
       return data;
     }
 
@@ -251,12 +265,16 @@
         document.getElementById('subsList').innerHTML = subs.length
           ? subs.map((s) => `<span>${s.email}</span>`).join(' &bull; ')
           : 'No subscribers yet.';
+        sessionStorage.setItem('behlam_admin_key', keyInput.value.trim());
       } catch (err) {
         statusMsg.textContent = err.message;
       }
     }
 
     document.getElementById('loadDashboardBtn').addEventListener('click', loadDashboard);
+    keyInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') loadDashboard();
+    });
 
     document.getElementById('ordersBody').addEventListener('change', async (e) => {
       const sel = e.target.closest('.status-select');

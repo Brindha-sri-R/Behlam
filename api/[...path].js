@@ -1,0 +1,9 @@
+const app = require('../server');
+
+module.exports = (req, res) => {
+  // Ensure /api prefix is preserved across Vercel serverless rewrites
+  if (req.url && !req.url.startsWith('/api')) {
+    req.url = `/api${req.url.startsWith('/') ? '' : '/'}${req.url}`;
+  }
+  return app(req, res);
+};
