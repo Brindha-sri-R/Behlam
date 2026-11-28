@@ -449,12 +449,34 @@ authForm.addEventListener('submit', async (e) => {
   }
 });
 
-// Google Login (uses Google Identity Services when GOOGLE_CLIENT_ID is configured)
+// Google Login (waits for async gsi/client script + renders official Google button)
+function waitForGoogleGsi(timeoutMs = 6000) {
+  return new Promise((resolve) => {
+    if (window.google && window.google.accounts && window.google.accounts.id) {
+      return resolve(true);
+    }
+    const start = Date.now();
+    const timer = setInterval(() => {
+      if (window.google && window.google.accounts && window.google.accounts.id) {
+        clearInterval(timer);
+        resolve(true);
+      } else if (Date.now() - start >= timeoutMs) {
+        clearInterval(timer);
+        resolve(false);
+      }
+    }, 150);
+  });
+}
+
 async function initGoogleSignIn() {
   if (!window.BehlamAPI) return;
   try {
-    const cfg = await window.BehlamAPI.fetchAuthConfig();
-    if (cfg && cfg.googleClientId && window.google && window.google.accounts) {
+    const [cfg, gsiReady] = await Promise.all([
+      window.BehlamAPI.fetchAuthConfig(),
+      waitForGoogleGsi()
+    ]);
+
+    if (cfg && cfg.googleClientId && gsiReady) {
       window.google.accounts.id.initialize({
         client_id: cfg.googleClientId,
         callback: async (response) => {
@@ -464,19 +486,24 @@ async function initGoogleSignIn() {
             updateAuthUI();
             showToast(`Signed in with Google as ${res.user.name}`);
           } catch (err) {
-            authError.textContent = err.message;
+            authError.textContent = err.message || 'Google sign-in failed.';
           }
         }
       });
-      window.google.accounts.id.renderButton(document.getElementById('googleBtnWrap'), {
-        theme: 'outline',
-        size: 'large',
-        shape: 'pill',
-        width: 360
-      });
+
+      const wrap = document.getElementById('googleBtnWrap');
+      if (wrap) {
+        wrap.innerHTML = '';
+        window.google.accounts.id.renderButton(wrap, {
+          theme: 'outline',
+          size: 'large',
+          shape: 'pill',
+          width: 360
+        });
+      }
     }
   } catch {
-    // fallback button remains visible
+    // fallback button remains visible when GOOGLE_CLIENT_ID is not set
   }
 }
 
